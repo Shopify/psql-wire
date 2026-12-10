@@ -17,6 +17,7 @@ const (
 	ctxRemoteAddr
 	ctxEncodeObserver
 	ctxTLSConnectionState
+	ctxClientMessageObserver
 )
 
 // setTypeInfo constructs a new Postgres type connection info for the given value

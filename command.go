@@ -59,6 +59,11 @@ type Session struct {
 	Attributes map[string]interface{}
 	reader     *buffer.Reader
 
+	// clientMessageObserver observes each client message that the session
+	// reads. consumeCommands sets it from the context. See
+	// [ObserveClientMessages].
+	clientMessageObserver ClientMessageObserver
+
 	// pipelining
 	ParallelPipeline ParallelPipelineConfig
 	ResponseQueue    *ResponseQueue
@@ -96,6 +101,7 @@ func isExtendedQueryMessage(t types.ClientMessage) bool {
 // or the connection is terminated.
 func (srv *Session) consumeCommands(ctx context.Context, conn net.Conn, reader *buffer.Reader, writer *buffer.Writer) error {
 	srv.reader = reader
+	srv.clientMessageObserver = clientMessageObserver(ctx)
 	srv.logger.Debug("ready for query... starting to consume commands")
 
 	// The very first ReadyForQuery is sent before any statement has run, so
@@ -118,6 +124,7 @@ func (srv *Session) consumeCommands(ctx context.Context, conn net.Conn, reader *
 
 func (srv *Session) consumeSingleCommand(ctx context.Context, reader *buffer.Reader, writer *buffer.Writer, conn net.Conn) error {
 	t, length, err := reader.ReadTypedMsg()
+	srv.observeClientMessage(ctx, t, reader.Msg, err)
 	if err == io.EOF {
 		return err
 	}

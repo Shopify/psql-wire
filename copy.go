@@ -54,6 +54,7 @@ func (r *CopyReader) Read(ctx context.Context) error {
 reader:
 	for {
 		typed, _, err := r.ReadTypedMsg()
+		r.session.observeClientMessage(ctx, typed, r.Msg, err)
 		if err != nil {
 			return err
 		}
